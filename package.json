@@ -61,7 +61,7 @@
 		"fluent-ffmpeg": "^2.1.2",
 		"tough-cookie": "*",
 		"formdata-node": "*",
-		"jimp": "^0.22.12",
+		"jimp": "^1.6.1",
 		"syntax-error": "^1.4.0",
 		"lowdb": "^3.0.0",
 		"moment-timezone": "*",
