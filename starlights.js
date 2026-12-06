@@ -135,7 +135,7 @@ if (!conn.authState.creds.registered) {
   }
 
   if (conn.requestPairingCode) {
-    // ✅ CÓDIGO DE CONEXIÓN SIN GUION: 'DANIMAII' (8 caracteres exactos)
+    // ✅ CÓDIGO DE CONEXIÓN SIN GUION Y CON 8 LETRAS
     let code = await conn.requestPairingCode(phoneNumber, 'DANIMAII')
     code = code?.match(/.{1,4}/g)?.join("-") || code
     console.log(chalk.cyan('Su código es:', code))
@@ -231,19 +231,6 @@ global.reloadHandler = async function(restatConn) {
 
   conn.handler = handler.handler.bind(global.conn)
   conn.connectionUpdate = connectionUpdate.bind(global.conn)
-
-  const currentDateTime = new Date()
-  const messageDateTime = new Date(conn.ev)
-
-  if (currentDateTime >= messageDateTime) {
-    const chats = Object.entries(conn.chats)
-      .filter(([jid, chat]) => !jid.endsWith('@g.us') && chat.isChats)
-      .map((v) => v[0])
-  } else {
-    const chats = Object.entries(conn.chats)
-      .filter(([jid, chat]) => !jid.endsWith('@g.us') && chat.isChats)
-      .map((v) => v[0])
-  }
 
   conn.ev.on('messages.upsert', conn.handler)
   conn.ev.on('connection.update', conn.connectionUpdate)
