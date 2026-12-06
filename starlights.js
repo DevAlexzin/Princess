@@ -241,10 +241,7 @@ const connectionOptions = {
 
 global.conn = makeWASocket(connectionOptions)
 
-// Registrar los eventos inmediatamente después de crear el socket.
-// Así no se pierde el primer evento "connecting" que necesitamos
-// para solicitar el código de vinculación.
-
+// Registrar eventos inmediatamente después de crear el socket.
 conn.ev.on('creds.update', saveCreds)
 conn.connectionUpdate = connectionUpdate.bind(conn)
 conn.ev.on('connection.update', conn.connectionUpdate)
@@ -285,7 +282,7 @@ async function connectionUpdate(update) {
 
   if (
     connection === 'connecting' &&
-    !socket.authState.creds.registered &&
+    !state.creds.registered &&
     pairingNumber &&
     !pairingCodeRequested
   ) {
@@ -449,7 +446,6 @@ process.on('uncaughtException', console.error)
 global.reloadHandler = async function(restatConn) {
 
   try {
-
     const Handler = await import(
       `./handler.js?update=${Date.now()}`
     ).catch(console.error)
@@ -457,18 +453,12 @@ global.reloadHandler = async function(restatConn) {
     if (Object.keys(Handler || {}).length) {
       handler = Handler
     }
-
   } catch (e) {
-
     console.error(e)
-
   }
 
-  // Si se solicita reiniciar el socket, cerrar el anterior
-  // y crear uno nuevo.
-
+  // Si se solicita reiniciar el socket, cerrar el anterior y crear uno nuevo.
   if (restatConn) {
-
     const oldChats = global.conn.chats || {}
 
     try {
@@ -484,31 +474,25 @@ global.reloadHandler = async function(restatConn) {
       chats: oldChats
     })
 
-    // Registrar los eventos del nuevo socket inmediatamente.
-
+    // Registrar eventos del socket nuevo inmediatamente.
     conn.ev.on('creds.update', saveCreds)
     conn.connectionUpdate = connectionUpdate.bind(conn)
     conn.ev.on('connection.update', conn.connectionUpdate)
 
     conn.isInit = false
     conn.well = false
-
     isInit = true
   }
 
-  // Al recargar el handler, retirar únicamente
-  // el listener anterior de mensajes.
-
+  // Retirar únicamente el listener anterior de mensajes.
   if (!isInit && conn.handler) {
     conn.ev.off('messages.upsert', conn.handler)
   }
 
   conn.handler = handler.handler.bind(global.conn)
-
   conn.ev.on('messages.upsert', conn.handler)
 
   isInit = false
-
   return true
 }
 
