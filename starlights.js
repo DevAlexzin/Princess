@@ -193,8 +193,8 @@ global.reloadHandler = async function(restatConn) {
   return true
 }
 
-// ✅ RUTA CON /index
-const pluginFolder = global.__dirname(join(__dirname, './plugins/index'))
+// ✅ RUTA DIRECTA A PLUGINS
+const pluginFolder = global.__dirname(join(__dirname, './plugins'))
 const pluginFilter = (filename) => /\.js$/.test(filename)
 global.plugins = {}
 
