@@ -135,7 +135,6 @@ if (!conn.authState.creds.registered) {
   }
 
   if (conn.requestPairingCode) {
-    // ✅ CÓDIGO DE CONEXIÓN SIN GUION Y CON 8 LETRAS
     let code = await conn.requestPairingCode(phoneNumber, 'DANIMAII')
     code = code?.match(/.{1,4}/g)?.join("-") || code
     console.log(chalk.cyan('Su código es:', code))
@@ -240,8 +239,8 @@ global.reloadHandler = async function(restatConn) {
   return true
 }
 
-// ✅ RUTA DE LOS PLUGINS CORREGIDA (SIN EL /index)
-const pluginFolder = global.__dirname(join(__dirname, './plugins'))
+// ✅ VOLVEMOS A LA RUTA ORIGINAL CON /index PARA VERIFICAR
+const pluginFolder = global.__dirname(join(__dirname, './plugins/index'))
 const pluginFilter = (filename) => /\.js$/.test(filename)
 
 global.plugins = {}
