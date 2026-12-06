@@ -54,11 +54,9 @@ global.db = new Low(new JSONFile(`storage/databases/database.json`))
 global.DATABASE = global.db 
 global.loadDatabase = async function loadDatabase() {
   if (global.db.READ) return
-  
   global.db.READ = true
   await global.db.read().catch(console.error)
   global.db.READ = false
-
   global.db.data = {
     users: {},
     chats: {},
@@ -68,7 +66,6 @@ global.loadDatabase = async function loadDatabase() {
     settings: {},
     ...(global.db.data || {})
   }
-  
   global.db.chain = chain(global.db.data)
 }
 
@@ -99,10 +96,7 @@ const connectionOptions = {
   browser: ['Mac OS', 'chrome', '121.0.6167.159'],
   auth: {
     creds: state.creds,
-    keys: makeCacheableSignalKeyStore(
-      state.keys,
-      pino({ level: 'silent' })
-    )
+    keys: makeCacheableSignalKeyStore(state.keys, pino({ level: 'silent' }))
   },
   msgRetryCounterCache,
   generateHighQualityLinkPreview: true,
@@ -116,16 +110,11 @@ const connectionOptions = {
 }
 
 global.conn = makeWASocket(connectionOptions)
-
 conn.ev.on('creds.update', saveCreds)
 
 if (!conn.authState.creds.registered) {
-  let phoneNumber = await question(
-    chalk.blue('Ingresa el número de WhatsApp en el cual estará la Bot\n')
-  )
-
+  let phoneNumber = await question(chalk.blue('Ingresa el número de WhatsApp en el cual estará la Bot\n'))
   phoneNumber = phoneNumber.replace(/\D/g, '')
-
   if (phoneNumber.startsWith('52') && phoneNumber.length === 12) {
     phoneNumber = `521${phoneNumber.slice(2)}`
   } else if (phoneNumber.startsWith('52')) {
@@ -146,45 +135,28 @@ conn.well = false
 
 async function connectionUpdate(update) {
   const {connection, lastDisconnect, isNewLogin} = update
-
   global.stopped = connection
-
   if (isNewLogin) conn.isInit = true
-
   const reason = new Boom(lastDisconnect?.error)?.output?.statusCode
-
   if (connection === 'close') {
     console.log(chalk.red('Conexión cerrada:'), reason)
-
     if (reason === DisconnectReason.loggedOut) {
       console.log(chalk.red('Sesión cerrada, elimina la carpeta sessions y vuelve a vincular.'))
     } else {
       console.log(chalk.yellow('Reconectando...'))
-
-      try {
-        await global.reloadHandler(true)
-      } catch (e) {
-        console.error(e)
-      }
+      try { await global.reloadHandler(true) } catch (e) { console.error(e) }
     }
   }
-
   if (global.db.data == null) loadDatabase()
-
   if (connection === 'open') {
     console.log(chalk.yellow('Conectado correctamente.'))
-
-    try {
-      await conn.groupAcceptInvite(`IbavA5kMSr4GJljeeSyZnJ`)
-    } catch {}
+    try { await conn.groupAcceptInvite(`IbavA5kMSr4GJljeeSyZnJ`) } catch {}
   }
 }
 
 setInterval(() => {
   try {
-    if (global.conn?.ws?.readyState === 1) {
-      global.conn.sendPresenceUpdate('available')
-    }
+    if (global.conn?.ws?.readyState === 1) global.conn.sendPresenceUpdate('available')
   } catch {}
 }, 30000)
 
@@ -196,30 +168,15 @@ let handler = await import('./handler.js')
 global.reloadHandler = async function(restatConn) {
   try {
     const Handler = await import(`./handler.js?update=${Date.now()}`).catch(console.error)
-
     if (Object.keys(Handler || {}).length) handler = Handler
-  } catch (e) {
-    console.error(e)
-  }
+  } catch (e) { console.error(e) }
 
   if (restatConn) {
     const oldChats = global.conn.chats || {}
-
-    try {
-      global.conn.ws.close()
-    } catch {}
-
-    try {
-      conn.ev.removeAllListeners()
-    } catch {}
-
-    global.conn = makeWASocket({
-      ...connectionOptions,
-      chats: oldChats
-    })
-
+    try { global.conn.ws.close() } catch {}
+    try { conn.ev.removeAllListeners() } catch {}
+    global.conn = makeWASocket({ ...connectionOptions, chats: oldChats })
     conn.ev.on('creds.update', saveCreds)
-
     isInit = true
   }
 
@@ -230,19 +187,15 @@ global.reloadHandler = async function(restatConn) {
 
   conn.handler = handler.handler.bind(global.conn)
   conn.connectionUpdate = connectionUpdate.bind(global.conn)
-
   conn.ev.on('messages.upsert', conn.handler)
   conn.ev.on('connection.update', conn.connectionUpdate)
-
   isInit = false
-
   return true
 }
 
-// ✅ VOLVEMOS A LA RUTA ORIGINAL CON /index PARA VERIFICAR
-const pluginFolder = global.__dirname(join(__dirname, './plugins'))
+// ✅ RUTA CON /index
+const pluginFolder = global.__dirname(join(__dirname, './plugins/index'))
 const pluginFilter = (filename) => /\.js$/.test(filename)
-
 global.plugins = {}
 
 async function filesInit() {
@@ -258,14 +211,11 @@ async function filesInit() {
   }
 }
 
-filesInit()
-  .then((_) => Object.keys(global.plugins))
-  .catch(console.error)
+filesInit().then((_) => Object.keys(global.plugins)).catch(console.error)
 
 global.reload = async (_ev, filename) => {
   if (pluginFilter(filename)) {
     const dir = global.__filename(join(pluginFolder, filename), true)
-
     if (filename in global.plugins) {
       if (existsSync(dir)) conn.logger.info(` updated plugin - '${filename}'`)
       else {
@@ -273,35 +223,23 @@ global.reload = async (_ev, filename) => {
         return delete global.plugins[filename]
       }
     } else conn.logger.info(`new plugin - '${filename}'`)
-
-    const err = syntaxerror(readFileSync(dir), filename, {
-      sourceType: 'module',
-      allowAwaitOutsideFunction: true,
-    })
-
+    const err = syntaxerror(readFileSync(dir), filename, { sourceType: 'module', allowAwaitOutsideFunction: true })
     if (err) {
       conn.logger.error(`syntax error while loading '${filename}'\n${format(err)}`)
     } else {
       try {
-        const module = (
-          await import(`${global.__filename(dir)}?update=${Date.now()}`)
-        )
-
+        const module = (await import(`${global.__filename(dir)}?update=${Date.now()}`))
         global.plugins[filename] = module.default || module
       } catch (e) {
         conn.logger.error(`error require plugin '${filename}\n${format(e)}'`)
       } finally {
-        global.plugins = Object.fromEntries(
-          Object.entries(global.plugins)
-            .sort(([a], [b]) => a.localeCompare(b))
-        )
+        global.plugins = Object.fromEntries(Object.entries(global.plugins).sort(([a], [b]) => a.localeCompare(b)))
       }
     }
   }
 }
 
 Object.freeze(global.reload)
-
 watch(pluginFolder, global.reload)
 
 await global.reloadHandler()
