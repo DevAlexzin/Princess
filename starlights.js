@@ -135,8 +135,8 @@ if (!conn.authState.creds.registered) {
   }
 
   if (conn.requestPairingCode) {
-    // ✅ CÓDIGO DE CONEXIÓN CAMBIADO A DANI-MAII
-    let code = await conn.requestPairingCode(phoneNumber, 'DANI-MAII')
+    // ✅ CÓDIGO DE CONEXIÓN SIN GUION: 'DANIMAII' (8 caracteres exactos)
+    let code = await conn.requestPairingCode(phoneNumber, 'DANIMAII')
     code = code?.match(/.{1,4}/g)?.join("-") || code
     console.log(chalk.cyan('Su código es:', code))
   }
