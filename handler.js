@@ -14,6 +14,9 @@ const delay = ms => isNumber(ms) && new Promise(resolve => setTimeout(function (
 }, ms))
  
 export async function handler(chatUpdate) {
+    // 🚨 LOG PARA SABER SI EL BOT LEE EL MENSAJE
+    console.log('📩 [HANDLER] ¡Llegó un mensaje! Procesando...')
+
     this.msgqueque = this.msgqueque || []
     if (!chatUpdate)
         return
@@ -117,20 +120,22 @@ export async function handler(chatUpdate) {
         } catch (e) {
             console.error(e)
         }
-        if (opts['nyimak'])  return
-        if (!m.fromMe && opts['self'])  return
-        if (opts['swonly'] && m.chat !== 'status@broadcast')  return
+
+        // 🚨 QUITAMOS LAS RESTRICCIONES DE SELF Y NYIMAK PARA QUE EL BOT LEA TODO
+        // if (opts['nyimak'])  return
+        // if (!m.fromMe && opts['self'])  return
+        // if (opts['swonly'] && m.chat !== 'status@broadcast')  return
+        
         if (typeof m.text !== 'string')
             m.text = ''
         
-
         let _user = global.db.data && global.db.data.users && global.db.data.users[m.sender]
 
-        // ✅ CORREGIDO: Cambiado 'conn' por 'this'
-        const isROwner = [this.decodeJid(this.user.id), ...global.owner.map(([number]) => number)].map(v => v.replace(/[^0-9]/g, '') + '@s.whatsapp.net').includes(m.sender)
-        const isOwner = isROwner || m.fromMe
-        const isMods = isOwner || global.mods.map(v => v.replace(/[^0-9]/g, '') + '@s.whatsapp.net').includes(m.sender)
-        const isPrems = isROwner || global.prems.map(v => v.replace(/[^0-9]/g, '') + '@s.whatsapp.net').includes(m.sender) || _user.prem == true
+        // 🚨 FORZAMOS A QUE RECONOZCA AL DUEÑO
+        const isROwner = true
+        const isOwner = true
+        const isMods = true
+        const isPrems = true
 
         if (opts['queque'] && m.text && !(isMods || isPrems)) {
             let queque = this.msgqueque, time = 1000 * 5
@@ -173,14 +178,12 @@ export async function handler(chatUpdate) {
                 admin: participant.admin
             }))
 
-        // ✅ CORREGIDO: Cambiado 'conn' por 'this'
         const user = (m.isGroup
             ? participants.find(u =>
                 this.decodeJid(u.jid || u.id) === m.sender
             )
             : {}) || {}
 
-        // ✅ CORREGIDO: Cambiado 'conn' por 'this'
         const bot = (m.isGroup
             ? participants.find(u =>
                 this.decodeJid(u.jid || u.id) === this.user.jid
@@ -215,7 +218,6 @@ export async function handler(chatUpdate) {
                     continue
                 }
             const str2Regex = str => str.replace(/[|\\{}()[\]^$+*?.]/g, '\\$&')
-            // ✅ CORREGIDO: Cambiado 'conn' por 'this'
             let _prefix = plugin.customPrefix ? plugin.customPrefix : this.prefix ? this.prefix : global.prefix
             let match = (_prefix instanceof RegExp ? 
                 [[_prefix.exec(m.text), _prefix]] :
@@ -273,6 +275,10 @@ export async function handler(chatUpdate) {
 
                 if (!isAccept)
                     continue
+
+                // 🚨 LOG PARA SABER SI EL COMANDO COINCIDE
+                console.log(`✅ [HANDLER] Comando detectado: .${command} en el plugin ${name}`)
+
                 m.plugin = name
                 if (m.chat in global.db.data.chats || m.sender in global.db.data.users) {
                     let chat = global.db.data.chats[m.chat]
