@@ -1,4 +1,4 @@
-import starlights from '@starlights/scraper'
+import starlights from '@StarlightsTeam/Scraper'
 import yts from 'yt-search'
 import fetch from 'node-fetch'
 
