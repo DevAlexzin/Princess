@@ -126,7 +126,8 @@ export async function handler(chatUpdate) {
 
         let _user = global.db.data && global.db.data.users && global.db.data.users[m.sender]
 
-        const isROwner = [conn.decodeJid(global.conn.user.id), ...global.owner.map(([number]) => number)].map(v => v.replace(/[^0-9]/g, '') + '@s.whatsapp.net').includes(m.sender)
+        // ✅ CORREGIDO: Cambiado 'conn' por 'this'
+        const isROwner = [this.decodeJid(this.user.id), ...global.owner.map(([number]) => number)].map(v => v.replace(/[^0-9]/g, '') + '@s.whatsapp.net').includes(m.sender)
         const isOwner = isROwner || m.fromMe
         const isMods = isOwner || global.mods.map(v => v.replace(/[^0-9]/g, '') + '@s.whatsapp.net').includes(m.sender)
         const isPrems = isROwner || global.prems.map(v => v.replace(/[^0-9]/g, '') + '@s.whatsapp.net').includes(m.sender) || _user.prem == true
@@ -172,15 +173,17 @@ export async function handler(chatUpdate) {
                 admin: participant.admin
             }))
 
+        // ✅ CORREGIDO: Cambiado 'conn' por 'this'
         const user = (m.isGroup
             ? participants.find(u =>
-                conn.decodeJid(u.jid || u.id) === m.sender
+                this.decodeJid(u.jid || u.id) === m.sender
             )
             : {}) || {}
 
+        // ✅ CORREGIDO: Cambiado 'conn' por 'this'
         const bot = (m.isGroup
             ? participants.find(u =>
-                conn.decodeJid(u.jid || u.id) === this.user.jid
+                this.decodeJid(u.jid || u.id) === this.user.jid
             )
             : {}) || {}
 
@@ -212,7 +215,8 @@ export async function handler(chatUpdate) {
                     continue
                 }
             const str2Regex = str => str.replace(/[|\\{}()[\]^$+*?.]/g, '\\$&')
-            let _prefix = plugin.customPrefix ? plugin.customPrefix : conn.prefix ? conn.prefix : global.prefix
+            // ✅ CORREGIDO: Cambiado 'conn' por 'this'
+            let _prefix = plugin.customPrefix ? plugin.customPrefix : this.prefix ? this.prefix : global.prefix
             let match = (_prefix instanceof RegExp ? 
                 [[_prefix.exec(m.text), _prefix]] :
                 Array.isArray(_prefix) ?
@@ -326,7 +330,7 @@ export async function handler(chatUpdate) {
                 else
                     m.exp += xp
                 if (!isPrems && plugin.limit && global.db.data.users[m.sender].limit < plugin.limit * 1) {
-                    conn.reply(m.chat, `Se agotaron tus *Estrellas ⭐*`, m, rcanal)
+                    this.reply(m.chat, `Se agotaron tus *Estrellas ⭐*`, m, rcanal)
                     continue
                 }
                 let extra = {
@@ -374,7 +378,7 @@ export async function handler(chatUpdate) {
                         }
                     }
                     if (m.limit)
-                        conn.reply(m.chat, `Utilizaste *${+m.limit}* Estrellas ⭐`, m, rcanal)
+                        this.reply(m.chat, `Utilizaste *${+m.limit}* Estrellas ⭐`, m, rcanal)
                 }
                 break
             }
