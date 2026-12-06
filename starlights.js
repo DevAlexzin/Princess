@@ -22,7 +22,7 @@ import {makeWASocket, protoType, serialize} from './lib/simple.js'
 import {Low, JSONFile} from 'lowdb'
 import store from './lib/store.js'
 const {proto} = (await import('@whiskeysockets/baileys')).default
-const {DisconnectReason, useMultiFileAuthState, MessageRetryMap, fetchLatestBaileysVersion, makeCacheableSignalKeyStore, jidNormalizedUser, PHONENUMBER_MCC} = await import('@whiskeysockets/baileys')
+const {DisconnectReason, useMultiFileAuthState, MessageRetryMap, makeCacheableSignalKeyStore, jidNormalizedUser, PHONENUMBER_MCC} = await import('@whiskeysockets/baileys')
 import readline from 'readline'
 import NodeCache from 'node-cache'
 const {CONNECTING} = ws
@@ -88,7 +88,9 @@ const rl = readline.createInterface({
 const question = (texto) => new Promise((resolver) => rl.question(texto, resolver))
 
 const msgRetryCounterCache = new NodeCache()
-const { version } = await fetchLatestBaileysVersion()
+
+// ✅ FORZAMOS LA VERSIÓN DE WHATSAPP WEB PARA EVITAR EL ERROR DE VINCULACIÓN
+const version = [2, 3000, 1042466098]
 
 console.info = () => {}
 
@@ -96,7 +98,7 @@ const connectionOptions = {
   version,
   logger: pino({ level: 'silent' }),
   printQRInTerminal: false,
-  browser: ['Mac OS', 'chrome', '121.0.6167.159'],
+  browser: ['Mac OS', 'Chrome', '121.0.6167.159'], // ✅ Cambiado 'chrome' a 'Chrome'
   auth: {
     creds: state.creds,
     keys: makeCacheableSignalKeyStore(
