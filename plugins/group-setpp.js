@@ -2,11 +2,16 @@ import { Jimp } from 'jimp';
 
 let handler = async (m, { conn, usedPrefix, command, args, isOwner, isAdmin, isROwner }) => {
     try {
-        let chat = m.chat
+        let chat = m.chat;
         let quoted = m.quoted ? m.quoted : m;
-        if (!m.quoted) throw '🚩 Responde a una *Imagen.*';
+        
+        // Validar que responda a una imagen
+        if (!m.quoted) return m.reply('🚩 Responde a una *Imagen.*');
+        
         let mime = (quoted.msg || quoted).mimetype || '';
-        var media = await quoted.download();
+        if (!/image/.test(mime)) return m.reply('🚩 El archivo respondido no es una *Imagen* válida.');
+
+        let media = await quoted.download();
         let target = await chat;
         
         async function resizeImg(buffer) {
@@ -21,7 +26,7 @@ let handler = async (m, { conn, usedPrefix, command, args, isOwner, isAdmin, isR
             };
         }
         
-        var { img } = await resizeImg(media);
+        let { img } = await resizeImg(media);
         
         await conn.query({
             tag: 'iq',
@@ -41,13 +46,14 @@ let handler = async (m, { conn, usedPrefix, command, args, isOwner, isAdmin, isR
         
         m.reply('🚩 Imagen actualizada con éxito.');
     } catch (e) {
+        console.error("Error en setppgc:", e);
         return m.react('✖️');
     }
 };
 
-handler.help = ['setppgc']
-handler.tags = ['group']
-handler.command = ['setppgc', 'setppgrup', 'setppgp']
-handler.admin = true 
-handler.botAdmin = true 
+handler.help = ['setppgc'];
+handler.tags = ['group'];
+handler.command = ['setppgc', 'setppgrup', 'setppgp'];
+handler.admin = true;
+handler.botAdmin = true;
 export default handler;
