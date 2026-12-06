@@ -241,7 +241,13 @@ const connectionOptions = {
 
 global.conn = makeWASocket(connectionOptions)
 
+// Registrar los eventos inmediatamente después de crear el socket.
+// Así no se pierde el primer evento "connecting" que necesitamos
+// para solicitar el código de vinculación.
+
 conn.ev.on('creds.update', saveCreds)
+conn.connectionUpdate = connectionUpdate.bind(conn)
+conn.ev.on('connection.update', conn.connectionUpdate)
 
 conn.isInit = false
 conn.well = false
@@ -292,7 +298,6 @@ async function connectionUpdate(update) {
         chalk.yellow('\nConectando con WhatsApp...')
       )
 
-      // Esperar a que el socket esté preparado
       await new Promise(resolve => setTimeout(resolve, 1500))
 
       const code = await socket.requestPairingCode(
@@ -459,6 +464,9 @@ global.reloadHandler = async function(restatConn) {
 
   }
 
+  // Si se solicita reiniciar el socket, cerrar el anterior
+  // y crear uno nuevo.
+
   if (restatConn) {
 
     const oldChats = global.conn.chats || {}
@@ -476,7 +484,11 @@ global.reloadHandler = async function(restatConn) {
       chats: oldChats
     })
 
+    // Registrar los eventos del nuevo socket inmediatamente.
+
     conn.ev.on('creds.update', saveCreds)
+    conn.connectionUpdate = connectionUpdate.bind(conn)
+    conn.ev.on('connection.update', conn.connectionUpdate)
 
     conn.isInit = false
     conn.well = false
@@ -484,32 +496,16 @@ global.reloadHandler = async function(restatConn) {
     isInit = true
   }
 
-  if (!isInit) {
+  // Al recargar el handler, retirar únicamente
+  // el listener anterior de mensajes.
 
-    conn.ev.off(
-      'messages.upsert',
-      conn.handler
-    )
-
-    conn.ev.off(
-      'connection.update',
-      conn.connectionUpdate
-    )
+  if (!isInit && conn.handler) {
+    conn.ev.off('messages.upsert', conn.handler)
   }
 
   conn.handler = handler.handler.bind(global.conn)
 
-  conn.connectionUpdate = connectionUpdate.bind(global.conn)
-
-  conn.ev.on(
-    'messages.upsert',
-    conn.handler
-  )
-
-  conn.ev.on(
-    'connection.update',
-    conn.connectionUpdate
-  )
+  conn.ev.on('messages.upsert', conn.handler)
 
   isInit = false
 
