@@ -135,7 +135,8 @@ if (!conn.authState.creds.registered) {
   }
 
   if (conn.requestPairingCode) {
-    let code = await conn.requestPairingCode(phoneNumber, 'STARTEAM')
+    // ✅ CÓDIGO DE CONEXIÓN CAMBIADO A DANI-MAII
+    let code = await conn.requestPairingCode(phoneNumber, 'DANI-MAII')
     code = code?.match(/.{1,4}/g)?.join("-") || code
     console.log(chalk.cyan('Su código es:', code))
   }
@@ -225,12 +226,10 @@ global.reloadHandler = async function(restatConn) {
 
   if (!isInit) {
     conn.ev.off('messages.upsert', conn.handler)
-    //conn.ev.off('group-participants.update', conn.participantsUpdate)
     conn.ev.off('connection.update', conn.connectionUpdate)
   }
 
   conn.handler = handler.handler.bind(global.conn)
-  //conn.participantsUpdate = handler.participantsUpdate.bind(global.conn)
   conn.connectionUpdate = connectionUpdate.bind(global.conn)
 
   const currentDateTime = new Date()
@@ -247,7 +246,6 @@ global.reloadHandler = async function(restatConn) {
   }
 
   conn.ev.on('messages.upsert', conn.handler)
-  //conn.ev.on('group-participants.update', conn.participantsUpdate)
   conn.ev.on('connection.update', conn.connectionUpdate)
 
   isInit = false
@@ -255,7 +253,8 @@ global.reloadHandler = async function(restatConn) {
   return true
 }
 
-const pluginFolder = global.__dirname(join(__dirname, './plugins/index'))
+// ✅ RUTA DE LOS PLUGINS CORREGIDA (SIN EL /index)
+const pluginFolder = global.__dirname(join(__dirname, './plugins'))
 const pluginFilter = (filename) => /\.js$/.test(filename)
 
 global.plugins = {}
