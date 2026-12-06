@@ -21,9 +21,7 @@ import chalk from 'chalk'
 import syntaxerror from 'syntax-error'
 import { tmpdir } from 'os'
 import { format } from 'util'
-import P from 'pino'
 import pino from 'pino'
-import Pino from 'pino'
 import { Boom } from '@hapi/boom'
 
 import {
@@ -35,16 +33,13 @@ import {
 import { Low, JSONFile } from 'lowdb'
 import store from './lib/store.js'
 
-const { proto } = (await import('@whiskeysockets/baileys')).default
-
 const {
   DisconnectReason,
   useMultiFileAuthState,
   MessageRetryMap,
   makeCacheableSignalKeyStore,
   jidNormalizedUser,
-  PHONENUMBER_MCC,
-  fetchLatestBaileysVersion
+  PHONENUMBER_MCC
 } = await import('@whiskeysockets/baileys')
 
 import readline from 'readline'
@@ -155,7 +150,7 @@ setInterval(async () => {
   if (global.db.data) {
     await global.db.write()
   }
-}, 30 * 1000)
+}, 30000)
 
 // ==========================================
 // AUTENTICACIÓN
@@ -174,40 +169,35 @@ const question = (texto) =>
 const msgRetryCounterCache = new NodeCache()
 
 // ==========================================
-// VERSIÓN ACTUAL DE WHATSAPP WEB
+// NÚMERO DE VINCULACIÓN
 // ==========================================
 
-let version
+let pairingNumber = null
+let pairingCodeRequested = false
 
-try {
-  const latest = await fetchLatestBaileysVersion()
+if (!state.creds.registered) {
 
-  version = latest.version
-
-  console.log(
-    chalk.green(
-      `WhatsApp Web: ${version.join('.')}`
-    )
+  pairingNumber = await question(
+    chalk.blue('\nIngresa el número de WhatsApp con código de país:\n')
   )
 
-} catch (error) {
-  console.log(
-    chalk.yellow(
-      'No se pudo consultar la versión más reciente de WhatsApp Web.'
-    )
-  )
+  pairingNumber = pairingNumber.replace(/\D/g, '')
 
-  console.error(error)
+  if (!/^\d{10,15}$/.test(pairingNumber)) {
+    console.log(chalk.red('\nNúmero de teléfono inválido.'))
+    process.exit(1)
+  }
+
+  console.log(chalk.yellow('\nPreparando vinculación con WhatsApp...'))
 }
 
 // ==========================================
-// CONFIGURACIÓN DEL SOCKET
+// CONFIGURACIÓN DE CONEXIÓN
 // ==========================================
 
 console.info = () => {}
 
 const connectionOptions = {
-  ...(version ? { version } : {}),
 
   logger: pino({
     level: 'silent'
@@ -246,50 +236,21 @@ const connectionOptions = {
 }
 
 // ==========================================
-// CREAR CONEXIÓN
+// CREAR SOCKET
 // ==========================================
 
 global.conn = makeWASocket(connectionOptions)
 
 conn.ev.on('creds.update', saveCreds)
 
-// ==========================================
-// SOLICITAR NÚMERO PARA VINCULAR
-// ==========================================
-
-let pairingNumber = null
-let pairingCodeRequested = false
-
-if (!conn.authState.creds.registered) {
-
-  pairingNumber = await question(
-    chalk.blue(
-      '\nIngresa el número de WhatsApp con código de país:\n'
-    )
-  )
-
-  pairingNumber = pairingNumber.replace(/\D/g, '')
-
-  if (!/^\d{10,15}$/.test(pairingNumber)) {
-    console.log(
-      chalk.red('\nNúmero de teléfono inválido.')
-    )
-
-    process.exit(1)
-  }
-
-  console.log(
-    chalk.yellow('\nEsperando conexión para generar el código...')
-  )
-}
-
-// ==========================================
-// ESTADO INICIAL
-// ==========================================
-
 conn.isInit = false
 conn.well = false
 
+// ==========================================
+// HANDLER
+// ==========================================
+
+let isInit = true
 let handler = await import('./handler.js')
 
 // ==========================================
@@ -298,17 +259,18 @@ let handler = await import('./handler.js')
 
 async function connectionUpdate(update) {
 
+  const socket = this
+
   const {
     connection,
     lastDisconnect,
-    isNewLogin,
-    qr
+    isNewLogin
   } = update
 
   global.stopped = connection
 
   if (isNewLogin) {
-    conn.isInit = true
+    socket.isInit = true
   }
 
   // ========================================
@@ -316,8 +278,8 @@ async function connectionUpdate(update) {
   // ========================================
 
   if (
-    qr &&
-    !conn.authState.creds.registered &&
+    connection === 'connecting' &&
+    !socket.authState.creds.registered &&
     pairingNumber &&
     !pairingCodeRequested
   ) {
@@ -327,10 +289,13 @@ async function connectionUpdate(update) {
     try {
 
       console.log(
-        chalk.yellow('\nGenerando código de vinculación...')
+        chalk.yellow('\nConectando con WhatsApp...')
       )
 
-      const code = await conn.requestPairingCode(
+      // Esperar a que el socket esté preparado
+      await new Promise(resolve => setTimeout(resolve, 1500))
+
+      const code = await socket.requestPairingCode(
         pairingNumber
       )
 
@@ -353,19 +318,19 @@ async function connectionUpdate(update) {
       )
 
       console.log(
-        chalk.yellow(
-          'En WhatsApp entra a Dispositivos vinculados.'
-        )
+        chalk.yellow('Abre WhatsApp en tu teléfono.')
       )
 
       console.log(
-        chalk.yellow(
-          'Selecciona Vincular dispositivo y después Vincular con número de teléfono.'
-        )
+        chalk.yellow('Entra a Dispositivos vinculados.')
       )
 
       console.log(
-        chalk.green('\nIntroduce el código en tu teléfono.\n')
+        chalk.yellow('Selecciona Vincular con número de teléfono.')
+      )
+
+      console.log(
+        chalk.green('\nIntroduce el código mostrado arriba.\n')
       )
 
     } catch (error) {
@@ -373,14 +338,14 @@ async function connectionUpdate(update) {
       pairingCodeRequested = false
 
       console.error(
-        chalk.red('Error generando el código de vinculación:'),
+        chalk.red('\nERROR AL GENERAR EL CÓDIGO:'),
         error
       )
     }
   }
 
   // ========================================
-  // DETECTAR DESCONEXIONES
+  // DETECTAR DESCONEXIÓN
   // ========================================
 
   const reason = new Boom(
@@ -398,7 +363,7 @@ async function connectionUpdate(update) {
 
       console.log(
         chalk.red(
-          'Sesión cerrada. Elimina la carpeta sessions y vuelve a vincular.'
+          'Sesión cerrada. Debes volver a vincular el dispositivo.'
         )
       )
 
@@ -411,10 +376,13 @@ async function connectionUpdate(update) {
       pairingCodeRequested = false
 
       try {
+
         await global.reloadHandler(true)
 
       } catch (e) {
+
         console.error(e)
+
       }
     }
   }
@@ -435,11 +403,12 @@ async function connectionUpdate(update) {
 
     pairingCodeRequested = true
 
-    // Invitación al grupo original
     try {
-      await conn.groupAcceptInvite(
+
+      await socket.groupAcceptInvite(
         'IbavA5kMSr4GJljeeSyZnJ'
       )
+
     } catch {}
   }
 }
@@ -463,16 +432,14 @@ setInterval(() => {
 }, 30000)
 
 // ==========================================
-// CONTROL DE ERRORES
+// ERRORES
 // ==========================================
 
 process.on('uncaughtException', console.error)
 
 // ==========================================
-// SISTEMA DE HANDLER
+// RECARGAR HANDLER
 // ==========================================
-
-let isInit = true
 
 global.reloadHandler = async function(restatConn) {
 
@@ -487,7 +454,9 @@ global.reloadHandler = async function(restatConn) {
     }
 
   } catch (e) {
+
     console.error(e)
+
   }
 
   if (restatConn) {
@@ -499,7 +468,7 @@ global.reloadHandler = async function(restatConn) {
     } catch {}
 
     try {
-      conn.ev.removeAllListeners()
+      global.conn.ev.removeAllListeners()
     } catch {}
 
     global.conn = makeWASocket({
@@ -508,6 +477,9 @@ global.reloadHandler = async function(restatConn) {
     })
 
     conn.ev.on('creds.update', saveCreds)
+
+    conn.isInit = false
+    conn.well = false
 
     isInit = true
   }
@@ -545,7 +517,7 @@ global.reloadHandler = async function(restatConn) {
 }
 
 // ==========================================
-// SISTEMA DE PLUGINS
+// PLUGINS
 // ==========================================
 
 const pluginFolder = global.__dirname(
@@ -586,7 +558,7 @@ filesInit()
   .catch(console.error)
 
 // ==========================================
-// RECARGAR PLUGINS AUTOMÁTICAMENTE
+// RECARGAR PLUGINS
 // ==========================================
 
 global.reload = async (_ev, filename) => {
@@ -667,13 +639,13 @@ global.reload = async (_ev, filename) => {
 Object.freeze(global.reload)
 
 // ==========================================
-// OBSERVAR CARPETA DE PLUGINS
+// OBSERVAR PLUGINS
 // ==========================================
 
 watch(pluginFolder, global.reload)
 
 // ==========================================
-// INICIAR HANDLER
+// INICIAR BOT
 // ==========================================
 
 await global.reloadHandler()
