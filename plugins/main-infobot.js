@@ -68,7 +68,7 @@ let handler = async (m, { conn, usedPrefix }) => {
    let latensi = speed() - timestamp
    let txt = '`*⭒─ׄ─ׅ─ׄ─⭒ Info Bot ⭒─ׄ─ׅ─ׄ─⭒*`\n\n'
        txt += `╭── ︿︿︿︿︿ *⭒   ⭒   ⭒   ⭒   ⭒   ⭒*\n`
-       txt += `┊ ‹‹ *Status De* :: *Ai Hoshino ดาว⁩*\n`
+       txt += `┊ ‹‹ *Status De* :: *Princess ดาว⁩*\n`
        txt += `┊•*⁀➷ °⭒⭒⭒ *【 ✯ Alex ✰ 】*\n`
        txt += `╰─── ︶︶︶︶ ✰⃕  ⌇ *⭒ ⭒ ⭒*   ˚̩̥̩̥*̩̩͙✩\n`
        txt += `┊🪴 [ *Moneda* :: *Estrellas ⭐*\n`
