@@ -32,7 +32,7 @@ const defaultMenu = {
 
 ╭── ︿︿︿︿︿ *⭒   ⭒   ⭒   ⭒   ⭒   ⭒*
 ┊ ‹‹ *Hello* :: *%name*
-┊•*⁀➷ °⭒⭒⭒ *【 ✯ Starlights Team ✰ 】*
+┊•*⁀➷ °⭒⭒⭒ *【 ✯ Alex ✰ 】*
 ╰─── ︶︶︶︶ ✰⃕  ⌇ *⭒ ⭒ ⭒*   ˚̩̥̩̥*̩̩͙✩
 ┊🍬 [ *Modo* :: *Público*
 ┊📚 [ *Baileys* :: *Multi Device*
