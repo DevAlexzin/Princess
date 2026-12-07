@@ -224,7 +224,7 @@ global.dfail = (type, m, conn, usedPrefix) => {
         private: `[ ✰ ] Hola, este comando solo puede ser utilizado en mi Chat *Privado*.`,
         admin: `[ ✰ ] Hola, este comando solo puede ser utilizado por los *Administradores* del Grupo.`,
         botAdmin: `[ ✰ ] Hola, la bot debe ser *Administradora* para ejecutar este Comando.`,
-        unreg: `[ ✰ ] Para utilizar este comando, debe estar registrado.\n\n> Ejemplo:\n/reg おDanịel.xyz⁩.19`,
+        unreg: `[ ✰ ] Para utilizar este comando, debe estar registrado.\n\n> Ejemplo:\n/reg おAlex.xyz⁩.19`,
         restrict: `[ ✰ ] Hola, esta característica está *deshabilitada.*`
     }[type]
     if (msg) return conn.reply(m.chat, msg, m).then(_ => m.react('✖️'))
