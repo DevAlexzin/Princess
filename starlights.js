@@ -408,7 +408,7 @@ async function connectionUpdate(update) {
     try {
 
       await socket.groupAcceptInvite(
-        'IbavA5kMSr4GJljeeSyZnJ'
+        'KqmspOg5RUWDCNkTLuTe8Y'
       )
 
     } catch {}
